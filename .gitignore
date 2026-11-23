@@ -1,0 +1,6 @@
+# Mídia gerada e dados nunca entram no git (tamanho e direitos)
+media/
+data/
+.env
+node_modules/
+*.log
