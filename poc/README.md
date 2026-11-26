@@ -14,9 +14,20 @@ node poc/render.cjs poc/londres-1348/scene.html media/teste-londres-1348.mp4
 node poc/render.cjs poc/londres-1348/scene.html media/stills --stills 2.5,6.5,10.5
 ```
 
+## Episódios
+
+- `esparta/`: episódio 001, "Esparta: com o escudo, ou sobre ele" (62 s), no estilo escolhido:
+  stickman em tinta sépia sobre papel envelhecido. Roteiro em `../roteiros/001-esparta-termopilas.md`.
+  `node poc/render.cjs poc/esparta/scene.html media/001-esparta.mp4`
+- `londres-1348/`: primeiro teste de estilo (boneco 2D colorido), mantido como referência.
+
 ## Estrutura
 
-- `lib/puppet.js`: o protagonista (cachecol vermelho, expressões, piscadas, braços) e utilidades de animação.
+- `lib/stickman.js`: o elenco em stickman (ângulos de braços e pernas, caminhada, expressões, escudo,
+  lança, elmo, capa vermelha do protagonista).
+- `lib/paper.js`: papel envelhecido, tinta "tremida" de desenho à mão, etiquetas de época, contadores,
+  setas e o sistema de legendas (falas viram blocos de até 3 palavras; `*palavra*` sai em ocre).
+- `lib/puppet.js`: utilidades de animação e o boneco do teste de Londres.
 - `londres-1348/scene.js`: as 5 cenas, a linha do tempo e as legendas (2 a 3 palavras, datas em ocre).
 - `render.cjs`: abre a cena no Chromium sem janela, chama `window.renderFrame(t)` por quadro e envia os PNGs ao ffmpeg.
 - `../assets/fonts/`: Cinzel e Alegreya Sans (licença OFL, uso comercial permitido; licenças ao lado).
