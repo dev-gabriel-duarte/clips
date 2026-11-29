@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Demonstração · rótulo com seta</title>
+<style>
+  /* Só vale quando a pasta é servida por http (prévia no navegador); o render.cjs embute as fontes por conta própria. */
+  @font-face { font-family: 'Cinzel'; src: url('../../assets/fonts/Cinzel.ttf') format('truetype'); font-weight: 400 900; }
+  @font-face { font-family: 'Alegreya Sans'; src: url('../../assets/fonts/AlegreyaSans-ExtraBold.ttf') format('truetype'); font-weight: 800; }
+  html, body { margin: 0; padding: 0; background: #000; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+<script src="../lib/puppet.js"></script>
+<script src="../lib/stickman.js"></script>
+<script src="../lib/paper.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>

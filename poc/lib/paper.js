@@ -114,6 +114,111 @@ function inkArrow(parent, d) {
 }
 
 /*
+ * Rótulo com seta: um nome (e uma linha menor opcional) ligado ao alvo por uma
+ * seta curva que se desenha sozinha. Serve para apresentar quem ou o que entra
+ * em cena ("VOCÊ", "LEÔNIDAS", "TERMÓPILAS").
+ *
+ * Temas:
+ *   'tinta'    sépia sobre papel (o estilo em produção);
+ *   'contorno' texto claro com contorno escuro, para cenas coloridas.
+ * Como nas legendas, *trecho* sai em ocre (datas e números).
+ *
+ * opts: { text, sub, x, y, target: [x, y], theme, size, tilt, bend, gap }
+ *   x, y    centro da linha de base do nome
+ *   target  ponto para onde a seta aponta (pode mudar depois com setTarget)
+ *   bend    curvatura da seta; negativo curva para o outro lado
+ *   gap     folga entre a ponta da seta e o alvo
+ * update(t, t0, t1): entra em t0; se t1 for dado, sai em t1.
+ */
+function arrowLabel(parent, opts) {
+  const o = Object.assign({ theme: 'tinta', size: 84, tilt: -3, bend: 0.3, gap: 24, sub: '' }, opts);
+  const light = o.theme === 'contorno';
+  const dark = light ? '#1A120C' : INK;
+  const fg = light ? '#F6EDD8' : INK;
+  const halo = light ? dark : '#F1E6CC';
+  const ochre = light ? '#E0A93C' : '#A8661A';
+  const font = light ? { 'font-family': 'Alegreya Sans', 'font-weight': 800 } : { 'font-family': 'Cinzel', 'font-weight': 700 };
+  const w = o.size * 0.11;
+
+  const g = el('g', { opacity: 0 }, parent);
+  const under = light ? el('path', { fill: 'none', stroke: dark, 'stroke-width': w + o.size * 0.1, 'stroke-linecap': 'round' }, g) : null;
+  const head = el('path', { fill: fg, stroke: light ? dark : 'none', 'stroke-width': o.size * 0.05, 'stroke-linejoin': 'round' }, g);
+  const line = el('path', { fill: 'none', stroke: fg, 'stroke-width': w, 'stroke-linecap': 'round' }, g);
+  const lab = el('g', {}, g);
+
+  const textLine = (y, str, size, upper) => {
+    const tx = el('text', Object.assign({
+      x: o.x, y, 'text-anchor': 'middle', 'font-size': size, fill: fg,
+      stroke: halo, 'stroke-width': size * (light ? 0.17 : 0.16), 'stroke-linejoin': 'round', 'paint-order': 'stroke',
+      'letter-spacing': upper ? size * 0.05 : 0, style: 'white-space:pre',
+    }, font), lab);
+    str.split('*').forEach((part, i) => {
+      if (!part) return;
+      const ts = el('tspan', i % 2 ? { fill: ochre } : {}, tx);
+      ts.textContent = upper ? part.toUpperCase() : part;
+    });
+    return tx;
+  };
+  textLine(o.y, o.text, o.size, true);
+  if (o.sub) textLine(o.y + o.size * 0.72, o.sub, o.size * 0.48, false);
+
+  let geo = null;
+  function build() {
+    // Caixa do texto sem a rotação; a saída da seta é calculada nela e depois girada.
+    const b = lab.getBBox();
+    const pad = o.size * 0.22;
+    const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    const r = (o.tilt * Math.PI) / 180;
+    const unrot = (px, py) => [o.x + (px - o.x) * Math.cos(-r) - (py - o.y) * Math.sin(-r), o.y + (px - o.x) * Math.sin(-r) + (py - o.y) * Math.cos(-r)];
+    const rot = (px, py) => [o.x + (px - o.x) * Math.cos(r) - (py - o.y) * Math.sin(r), o.y + (px - o.x) * Math.sin(r) + (py - o.y) * Math.cos(r)];
+    const [lx, ly] = unrot(o.target[0], o.target[1]);
+    let dx = lx - cx, dy = ly - cy;
+    const dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    const k = Math.min((b.width / 2 + pad) / (Math.abs(dx) || 1e-6), (b.height / 2 + pad) / (Math.abs(dy) || 1e-6));
+    const S = rot(cx + dx * k, cy + dy * k);
+    const T = o.target;
+    const dist = Math.hypot(T[0] - S[0], T[1] - S[1]) || 1;
+    const C = [(S[0] + T[0]) / 2 - ((T[1] - S[1]) / dist) * o.bend * dist, (S[1] + T[1]) / 2 + ((T[0] - S[0]) / dist) * o.bend * dist];
+    const hs = w * 3.2;
+    const ex = T[0] - C[0], ey = T[1] - C[1], el2 = Math.hypot(ex, ey) || 1;
+    const E = [T[0] - (ex / el2) * (o.gap + hs * 0.6), T[1] - (ey / el2) * (o.gap + hs * 0.6)];
+    const d = `M ${S[0].toFixed(1)} ${S[1].toFixed(1)} Q ${C[0].toFixed(1)} ${C[1].toFixed(1)} ${E[0].toFixed(1)} ${E[1].toFixed(1)}`;
+    line.setAttribute('d', d);
+    if (under) under.setAttribute('d', d);
+    geo = { len: line.getTotalLength(), hs };
+  }
+
+  return {
+    g,
+    setTarget(x, y) { o.target = [x, y]; geo = null; },
+    update(t, t0, t1) {
+      const a = ease(seg(t, t0, t0 + 0.25));
+      const out = t1 == null ? 0 : ease(seg(t, t1, t1 + 0.25));
+      const vis = a * (1 - out);
+      g.setAttribute('opacity', vis.toFixed(3));
+      g.setAttribute('display', vis > 0 ? 'inline' : 'none');
+      if (vis <= 0) return;
+      if (!geo) build();
+      const s = 0.85 + 0.15 * a;
+      lab.setAttribute('transform', `rotate(${o.tilt} ${o.x} ${o.y}) translate(${o.x},${o.y}) scale(${s.toFixed(3)}) translate(${-o.x},${-o.y})`);
+      const p = ease(seg(t, t0 + 0.15, t0 + 0.6));
+      const L = Math.max(0.001, p * geo.len);
+      const dash = `${L.toFixed(1)} ${(geo.len + 20).toFixed(1)}`;
+      line.setAttribute('stroke-dasharray', dash);
+      if (under) under.setAttribute('stroke-dasharray', dash);
+      line.setAttribute('opacity', p > 0 ? 1 : 0);
+      if (under) under.setAttribute('opacity', p > 0 ? 1 : 0);
+      if (L < geo.hs * 0.5) { head.setAttribute('d', ''); return; }
+      const A = line.getPointAtLength(L), B = line.getPointAtLength(Math.max(0, L - 4));
+      const ang = Math.atan2(A.y - B.y, A.x - B.x), hs = geo.hs;
+      const pt = (dd, da) => `${(A.x + Math.cos(ang + da) * dd).toFixed(1)} ${(A.y + Math.sin(ang + da) * dd).toFixed(1)}`;
+      head.setAttribute('d', `M ${pt(hs * 0.6, 0)} L ${pt(hs, 2.5)} L ${pt(hs, -2.5)} Z`);
+    },
+  };
+}
+
+/*
  * Legendas: cada fala vira blocos de até 3 palavras; *palavra* sai em ocre.
  * O tempo de cada bloco é proporcional ao número de letras.
  */
