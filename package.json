@@ -1,0 +1,11 @@
+{
+  "name": "na-pele-da-historia",
+  "private": true,
+  "description": "Renderizador e episódios animados por código do canal Na Pele da História",
+  "scripts": {
+    "render": "node poc/render.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}

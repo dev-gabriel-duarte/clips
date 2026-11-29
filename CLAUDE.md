@@ -41,7 +41,7 @@ Este arquivo resume as decisões já tomadas, para qualquer sessão (na nuvem ou
 ## Comandos
 
 ```bash
-# requer Node com Playwright (Chromium) e ffmpeg
+# requer Node e ffmpeg; uma vez por máquina: npm install && npx playwright install chromium
 node poc/render.cjs poc/esparta/scene.html media/001-esparta.mp4
 node poc/render.cjs poc/esparta/scene.html media/stills --stills 2,10,20   # revisão rápida em PNG
 ```
